@@ -588,6 +588,26 @@ body {
 .intake-field-row:last-child{border-bottom:none}
 .intake-field-key{font-size:11.5px;color:var(--ink-3);min-width:80px;flex-shrink:0}
 .intake-field-val{font-size:13px;color:var(--ink);flex:1}
+.intake-local-note{font-size:13px;color:#264e77;background:#edf7ff;border:1px solid #c6e1f5;border-radius:10px;padding:11px 14px;margin-bottom:15px}
+
+/* Complete assessment viewer */
+.assessment-modal{max-width:860px;max-height:min(90vh,980px);display:flex;flex-direction:column}
+.assessment-scroll{overflow:auto;padding:18px 24px 26px}
+.assessment-section{margin:0 0 18px;border:1px solid #d4e7f4;border-radius:12px;overflow:hidden}
+.assessment-section h3{margin:0;padding:10px 14px;background:#eaf5fd;color:#07518d;font-size:16px}
+.assessment-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;padding:9px 14px;border-top:1px solid #edf2f6;font-size:14px}
+.assessment-key{font-weight:600;color:#4d6681}.assessment-value{color:#182b43;white-space:pre-wrap;overflow-wrap:anywhere}
+.assessment-map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:13px}
+.assessment-map>div{border:1px solid #c3ddf1;border-radius:10px;text-align:center;padding:6px;background:#fbfdff;color:#07518d}
+.assessment-map svg{display:block;max-height:220px;width:100%}
+.assessment-map .figure{fill:#fff;stroke:#25394b;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.assessment-map .detail{fill:none;stroke:#617181;stroke-width:1;stroke-linecap:round}
+.assessment-legend{padding:0 14px 12px;margin:0;font-size:14px;color:#43627e}
+@media(max-width:600px){
+  .assessment-scroll{padding:12px}
+  .assessment-row{grid-template-columns:1fr;gap:1px;padding:8px 10px}
+  .assessment-map{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+}
 
 .share-code-box{font-family:var(--font-mono,'Courier New',monospace);font-size:26px;font-weight:700;letter-spacing:.12em;color:var(--ink);text-align:center;padding:16px;background:var(--surface);border:0.5px solid var(--border);border-radius:var(--border-radius-md)}
 

@@ -98,6 +98,13 @@ function daysBetween(d1,d2){ return Math.round((d2-d1)/86400000); }
 function barClass(b){ return b===0?'red':b<=2?'amber':'green'; }
 function badgeClass(b){ return b===0?'badge-red':b<=2?'badge-amber':'badge-green'; }
 function genCode(){ return Math.random().toString(36).substring(2,8).toUpperCase(); }
+function esc(value){
+  return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function intakeText(value){
+  if(Array.isArray(value)) return value.length?value.map(esc).join('、'):'—';
+  return value===0?'0':value?esc(value):'—';
+}
 
 function getUpcomingBirthdays(){
   const today=new Date(); today.setHours(0,0,0,0);
@@ -124,8 +131,8 @@ function navigate(page, customerId) {
   const mt=document.getElementById('main-title');
   if(page==='dashboard'){bc.textContent='主頁';mt.innerHTML='<span>總覽</span> 儀表板';renderDashboard();}
   else if(page==='customers'){bc.textContent='客戶管理';mt.innerHTML='客戶<span>管理</span>';renderCustomers();}
-  else if(page==='profile'){bc.textContent='客戶 / 詳細資料';const c=state.customers.find(x=>x.id===state.selectedCustomerId);mt.innerHTML=c?`<span>${c.name}</span>`:'詳情';renderProfile();}
-  else if(page==='intakes'){bc.textContent='新進病歷';mt.innerHTML='新進<span>病歷</span>';renderIntakes();}
+  else if(page==='profile'){bc.textContent='客戶 / 詳細資料';const c=state.customers.find(x=>x.id===state.selectedCustomerId);mt.innerHTML=c?`<span>${esc(c.name)}</span>`:'詳情';renderProfile();}
+  else if(page==='intakes'){bc.textContent='評估紀錄';mt.innerHTML='評估<span>紀錄</span>';renderIntakes();}
   updateNotifBadge();
 }
 
@@ -191,9 +198,9 @@ function renderDashboard(){
         <div class="intake-row" onclick="navigate('intakes')">
           <div class="intake-dot"></div>
           <div class="intake-info">
-            <div class="intake-name">${i.name}</div>
-            <div class="intake-meta">${i.phone}${i.parts&&i.parts.length?' · 主訴：'+i.parts.slice(0,3).join('、'):''}</div>
-            <div class="intake-plan">${i.plan||'方案未選'}</div>
+            <div class="intake-name">${esc(i.name)}</div>
+            <div class="intake-meta">${esc(i.phone||'')}${i.parts&&i.parts.length?' · 主訴：'+i.parts.slice(0,3).map(esc).join('、'):''}</div>
+            <div class="intake-plan">${i.visitType?esc(i.visitType)+'評估':i.plan?esc(i.plan):'評估紀錄'}</div>
           </div>
           <div class="intake-time">${i.submittedAt?formatDate(i.submittedAt):''}</div>
         </div>`).join('')}
@@ -213,7 +220,7 @@ function renderDashboard(){
           return `<div class="tx-row">
             <div class="tx-icon ${tx.type}">${tx.type==='topup'?ICON.arrowUpRight:ICON.arrowDownLeft}</div>
             <div class="avatar ${c?avatarColor(c.name):'avatar-teal'}" style="width:30px;height:30px;font-size:12px;border-radius:8px;flex-shrink:0">${c?c.name[0]:'?'}</div>
-            <div class="tx-info"><div class="tx-title">${c?c.name:'未知'} <span style="font-weight:400;color:var(--ink-3)">— ${tx.note}</span></div><div class="tx-sub">${formatDate(tx.date)}</div></div>
+            <div class="tx-info"><div class="tx-title">${c?esc(c.name):'未知'} <span style="font-weight:400;color:var(--ink-3)">— ${esc(tx.note)}</span></div><div class="tx-sub">${formatDate(tx.date)}</div></div>
             <div class="tx-amount ${tx.type}">${tx.type==='topup'?'+':'-'}${tx.sessions}堂${tx.type==='topup'?`<div class="tx-money">NT$${tx.amount.toLocaleString()}</div>`:''}</div>
           </div>`;
         }).join('')}
@@ -226,7 +233,7 @@ function renderDashboard(){
           ${births.length===0?`<div class="empty-state" style="padding:20px">${ICON.checkLg}<div class="empty-title" style="margin-top:8px">近期無生日</div></div>`:
             births.map(c=>`<div class="bday-row" onclick="navigate('profile',${c.id})">
               <div class="bday-date-badge">${c.birthday.substring(5).replace('-','/')}</div>
-              <div style="flex:1"><div style="font-weight:500;font-size:13px">${c.name}</div><div style="font-size:11.5px;color:#9f1239;margin-top:1px">${c.daysLeft===0?'今天生日！':'還有 '+c.daysLeft+' 天'}</div></div>
+              <div style="flex:1"><div style="font-weight:500;font-size:13px">${esc(c.name)}</div><div style="font-size:11.5px;color:#9f1239;margin-top:1px">${c.daysLeft===0?'今天生日！':'還有 '+c.daysLeft+' 天'}</div></div>
               ${ICON.chevronRight}</div>`).join('')}
         </div>
       </div>
@@ -235,8 +242,8 @@ function renderDashboard(){
         <div class="panel-body" style="padding:10px 14px">
           ${lows.length===0?`<div class="empty-state" style="padding:20px">${ICON.checkLg}<div class="empty-title" style="margin-top:8px">目前無不足客戶</div></div>`:
             lows.map(c=>{const b=getBalance(c.id);return`<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:0.5px solid var(--border)">
-              <div class="avatar ${avatarColor(c.name)}">${c.name[0]}</div>
-              <div style="flex:1"><div style="font-size:13px;font-weight:500">${c.name}</div><div style="font-size:11px;color:var(--ink-3)">${c.phone}</div></div>
+              <div class="avatar ${avatarColor(c.name)}">${esc(c.name[0])}</div>
+              <div style="flex:1"><div style="font-size:13px;font-weight:500">${esc(c.name)}</div><div style="font-size:11px;color:var(--ink-3)">${esc(c.phone)}</div></div>
               <span class="${badgeClass(b)} badge">${b}堂</span>
               <button class="btn btn-sm btn-primary" onclick="openTxModal(${c.id},'topup')">儲值</button>
             </div>`;}).join('')}
@@ -268,9 +275,9 @@ function renderCustomers(query){
             const b=getBalance(c.id),tot=getTotalSessions(c.id),sp=getTotalSpend(c.id);
             const pct=tot>0?Math.round(b/tot*100):0;
             return `<tr onclick="navigate('profile',${c.id})">
-              <td><div style="display:flex;align-items:center;gap:10px"><div class="avatar ${avatarColor(c.name)}">${c.name[0]}</div><div><div style="font-weight:500;font-size:13.5px">${c.name}</div><div style="font-size:11.5px;color:var(--ink-3)">${c.gender||''}</div></div></div></td>
-              <td style="color:var(--ink-2);font-size:13.5px">${c.phone}</td>
-              <td style="color:var(--ink-3);font-size:13px">${c.birthday||'—'}</td>
+              <td><div style="display:flex;align-items:center;gap:10px"><div class="avatar ${avatarColor(c.name)}">${esc(c.name[0])}</div><div><div style="font-weight:500;font-size:13.5px">${esc(c.name)}</div><div style="font-size:11.5px;color:var(--ink-3)">${esc(c.gender||'')}</div></div></div></td>
+              <td style="color:var(--ink-2);font-size:13.5px">${esc(c.phone)}</td>
+              <td style="color:var(--ink-3);font-size:13px">${esc(c.birthday||'—')}</td>
               <td style="min-width:130px"><div style="font-weight:600;font-size:14px;margin-bottom:4px">${b}<span style="font-weight:400;font-size:12px;color:var(--ink-3)"> / ${tot}堂</span></div><div class="session-meter"><div class="session-bar-bg"><div class="session-bar ${barClass(b)}" style="width:${Math.max(pct,0)}%"></div></div></div></td>
               <td style="color:var(--ink-2);font-size:13px">NT$${sp.toLocaleString()}</td>
               <td style="text-align:right"><div style="display:flex;gap:6px;justify-content:flex-end" onclick="event.stopPropagation()">
@@ -293,7 +300,7 @@ function renderProfile(){
   const b=getBalance(c.id),tot=getTotalSessions(c.id),sp=getTotalSpend(c.id);
   const pct=tot>0?Math.round(b/tot*100):0;
   const txList=[...state.transactions].filter(t=>t.customerId===c.id).sort((a,b)=>new Date(b.date)-new Date(a.date));
-  const intakes=state.intakes.filter(i=>i.phone&&i.phone.replace(/-/g,'')===c.phone.replace(/-/g,''));
+  const intakes=state.intakes.filter(i=>i.customerId===c.id||(i.phone&&c.phone&&i.phone.replace(/-/g,'')===c.phone.replace(/-/g,'')));
 
   el.innerHTML=`
   <button class="btn btn-ghost btn-sm" style="margin-bottom:16px" onclick="navigate('customers')">${ICON.chevronLeft} 返回列表</button>
@@ -301,14 +308,14 @@ function renderProfile(){
     <div>
       <div class="profile-card">
         <div class="profile-card-header">
-          <div class="avatar avatar-lg ${avatarColor(c.name)}" style="margin:0 auto">${c.name[0]}</div>
-          <div class="profile-name">${c.name}</div>
-          <div class="profile-meta">${c.gender||''} · 加入 ${c.createdAt||'—'}</div>
+          <div class="avatar avatar-lg ${avatarColor(c.name)}" style="margin:0 auto">${esc(c.name[0])}</div>
+          <div class="profile-name">${esc(c.name)}</div>
+          <div class="profile-meta">${esc(c.gender||'')} · 加入 ${esc(c.createdAt||'—')}</div>
         </div>
         <div class="profile-card-body">
-          <div class="profile-field"><div class="profile-field-icon">${ICON.phone}</div><div><div class="profile-field-label">手機號碼</div><div class="profile-field-value">${c.phone}</div></div></div>
-          <div class="profile-field"><div class="profile-field-icon">${ICON.gift}</div><div><div class="profile-field-label">生日</div><div class="profile-field-value">${c.birthday||'未提供'}</div></div></div>
-          <div class="profile-field"><div class="profile-field-icon">${ICON.fileTextLg}</div><div><div class="profile-field-label">備註 / 健康狀況</div><div class="profile-field-value">${c.notes||'無'}</div></div></div>
+          <div class="profile-field"><div class="profile-field-icon">${ICON.phone}</div><div><div class="profile-field-label">手機號碼</div><div class="profile-field-value">${esc(c.phone)}</div></div></div>
+          <div class="profile-field"><div class="profile-field-icon">${ICON.gift}</div><div><div class="profile-field-label">生日</div><div class="profile-field-value">${esc(c.birthday||'未提供')}</div></div></div>
+          <div class="profile-field"><div class="profile-field-icon">${ICON.fileTextLg}</div><div><div class="profile-field-label">備註 / 健康狀況</div><div class="profile-field-value">${esc(c.notes||'無')}</div></div></div>
         </div>
       </div>
 
@@ -333,14 +340,15 @@ function renderProfile(){
 
       ${intakes.length>0?`
       <div class="panel">
-        <div class="panel-header">${ICON.fileText}<span class="panel-title">病歷表單紀錄</span><span style="margin-left:auto;font-size:12px;color:var(--ink-3)">${intakes.length}份</span></div>
+        <div class="panel-header">${ICON.fileText}<span class="panel-title">評估紀錄</span><span style="margin-left:auto;font-size:12px;color:var(--ink-3)">${intakes.length}份</span></div>
         <div class="panel-body" style="padding:0 16px">
           ${intakes.map((i,idx)=>`
             <div style="padding:12px 0;border-bottom:0.5px solid var(--border)${idx===intakes.length-1?';border:none':''}">
-              <div style="font-size:12px;color:var(--ink-3);margin-bottom:6px">${i.submittedAt?formatDate(i.submittedAt):''}</div>
-              ${i.parts&&i.parts.length?'<div style="margin-bottom:4px">'+i.parts.map(p=>`<span class="intake-chip">${p}</span>`).join('')+'</div>':''}
-              ${i.symptoms&&i.symptoms.length?'<div>'+i.symptoms.map(s=>`<span class="intake-chip symptom">${s}</span>`).join('')+'</div>':''}
-              ${i.painLevel?'<div style="font-size:12px;color:var(--ink-3);margin-top:4px">疼痛程度：'+i.painLevel+'/10</div>':''}
+              <div style="font-size:12px;color:var(--ink-3);margin-bottom:6px">${i.visitDate?esc(i.visitDate)+' · ':''}${i.submittedAt?formatDate(i.submittedAt):''}</div>
+              ${i.parts&&i.parts.length?'<div style="margin-bottom:4px">'+i.parts.map(p=>`<span class="intake-chip">${esc(p)}</span>`).join('')+'</div>':''}
+              ${i.symptoms&&i.symptoms.length?'<div>'+i.symptoms.map(s=>`<span class="intake-chip symptom">${esc(s)}</span>`).join('')+'</div>':''}
+              ${i.painLevel!==null&&i.painLevel!==undefined?'<div style="font-size:12px;color:var(--ink-3);margin-top:4px">疼痛程度：'+esc(i.painLevel)+'/10</div>':''}
+              <button class="btn btn-sm" style="margin-top:7px" onclick="openIntakeDetail(${state.intakes.indexOf(i)})">查看完整評估</button>
             </div>`).join('')}
         </div>
       </div>`:''
@@ -353,7 +361,7 @@ function renderProfile(){
         ${txList.length===0?`<div class="empty-state">${ICON.historyLg}<div class="empty-title" style="margin-top:8px">尚無交易記錄</div></div>`:
           txList.map(tx=>`<div class="tx-row">
             <div class="tx-icon ${tx.type}">${tx.type==='topup'?ICON.arrowUpRight:ICON.arrowDownLeft}</div>
-            <div class="tx-info"><div class="tx-title">${tx.type==='topup'?'方案儲值':'課程使用'}<span style="font-weight:400;color:var(--ink-3);margin-left:6px">— ${tx.note}</span></div><div class="tx-sub">${formatDate(tx.date)}</div></div>
+            <div class="tx-info"><div class="tx-title">${tx.type==='topup'?'方案儲值':'課程使用'}<span style="font-weight:400;color:var(--ink-3);margin-left:6px">— ${esc(tx.note)}</span></div><div class="tx-sub">${formatDate(tx.date)}</div></div>
             <div class="tx-amount ${tx.type}">${tx.type==='topup'?'+':'-'}${tx.sessions}堂${tx.type==='topup'?`<div class="tx-money">NT$${tx.amount.toLocaleString()}</div>`:''}</div>
           </div>`).join('')}
       </div>
@@ -368,8 +376,9 @@ function renderIntakes(){
   const done=state.intakes.filter(i=>i.reviewed);
 
   el.innerHTML=`
+  <p class="intake-local-note">此頁只顯示同一裝置、同一瀏覽器填寫的評估紀錄；跨裝置填寫目前不會自動匯入。</p>
   <div style="display:flex;gap:10px;margin-bottom:16px;align-items:center">
-    <div style="font-size:13px;color:var(--ink-3)">共 <strong>${state.intakes.length}</strong> 份病歷，<strong style="color:var(--rose)">${pending.length}</strong> 份待審核</div>
+    <div style="font-size:13px;color:var(--ink-3)">共 <strong>${state.intakes.length}</strong> 份評估，<strong style="color:var(--rose)">${pending.length}</strong> 份待審核</div>
     <button class="btn btn-sm" style="margin-left:auto" onclick="clearAllIntakes()">清除已審核</button>
   </div>
 
@@ -392,29 +401,103 @@ function renderIntakes(){
   }
 
   ${state.intakes.length===0?`
-  <div class="panel"><div class="empty-state">${ICON.historyLg}<div class="empty-title">尚無病歷表單</div><div class="empty-sub">病患填寫表單後將顯示於此</div><a href="intake-form.html" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none;margin-top:12px;display:inline-flex">開啟病歷表單連結</a></div></div>`:''
+  <div class="panel"><div class="empty-state">${ICON.historyLg}<div class="empty-title">尚無評估紀錄</div><div class="empty-sub">在此裝置填寫評估表後將顯示於此</div><a href="intake-form.html" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none;margin-top:12px;display:inline-flex">開啟評估表</a></div></div>`:''
   }`;
 }
 
 function renderIntakeRow(i, idx, group){
-  const matchedCustomer=state.customers.find(c=>c.phone.replace(/-/g,'')===((i.phone||'').replace(/-/g,'')));
+  const matchedCustomer=state.customers.find(c=>c.id===i.customerId)||
+    (i.phone?state.customers.find(c=>c.phone&&c.phone.replace(/-/g,'')===i.phone.replace(/-/g,'')):null);
   return `<div class="intake-row">
     <div class="intake-dot ${i.reviewed?'reviewed':''}"></div>
     <div class="intake-info">
-      <div class="intake-name">${i.name||'未知'} <span style="font-size:11px;color:var(--ink-3)">${i.phone||''}</span></div>
-      <div style="margin:4px 0 2px">${(i.parts||[]).map(p=>`<span class="intake-chip">${p}</span>`).join('')}</div>
-      <div>${(i.symptoms||[]).map(s=>`<span class="intake-chip symptom">${s}</span>`).join('')}</div>
-      ${i.painLevel?`<div style="font-size:12px;color:var(--ink-3);margin-top:3px">疼痛：${i.painLevel}/10</div>`:''}
-      <div class="intake-plan">${i.plan||''}</div>
-      ${i.extra?`<div style="font-size:12px;color:var(--ink-3);margin-top:2px">"${i.extra}"</div>`:''}
+      <div class="intake-name">${esc(i.name||'未知')} <span style="font-size:11px;color:var(--ink-3)">${esc(i.phone||'')}</span></div>
+      <div class="intake-meta">${i.visitDate?esc(i.visitDate)+' · ':''}${esc(i.visitType||'')}${i.therapist?' · 治療師：'+esc(i.therapist):''}</div>
+      <div style="margin:4px 0 2px">${(i.parts||[]).map(p=>`<span class="intake-chip">${esc(p)}</span>`).join('')}</div>
+      <div>${(i.symptoms||[]).map(s=>`<span class="intake-chip symptom">${esc(s)}</span>`).join('')}</div>
+      ${i.painLevel!==null&&i.painLevel!==undefined?`<div style="font-size:12px;color:var(--ink-3);margin-top:3px">疼痛：${esc(i.painLevel)}/10</div>`:''}
+      ${i.plan?`<div class="intake-plan">${esc(i.plan)}</div>`:''}
     </div>
     <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0">
       <div class="intake-time">${i.submittedAt?formatDate(i.submittedAt):''}</div>
+      <button class="btn btn-sm" onclick="openIntakeDetail(${state.intakes.indexOf(i)})">查看完整評估</button>
       ${!i.reviewed?`<button class="btn btn-sm btn-primary" onclick="reviewIntake(${idx},event)">${ICON.check} 審核建檔</button>`:''}
       ${matchedCustomer?`<button class="btn btn-sm btn-ghost" onclick="navigate('profile',${matchedCustomer.id})">查看客戶 →</button>`:''}
     </div>
   </div>`;
 }
+
+function assessmentRow(label,value){
+  return `<div class="assessment-row"><div class="assessment-key">${esc(label)}</div><div class="assessment-value">${intakeText(value)}</div></div>`;
+}
+function assessmentMap(record){
+  const views=['正面','背面','左側','右側'];
+  const symbols={pain:'●',ache:'×',numb:'▲',swelling:'○'};
+  const colors={pain:'#c9253c',ache:'#1267ac',numb:'#a05209',swelling:'#8d3b8e'};
+  const all=Array.isArray(record.bodyMarkers)?record.bodyMarkers:[];
+  return `<div class="assessment-map">${views.map(view=>{
+    const figure=view==='正面'?window.BloomBodyMap.front:view==='背面'?window.BloomBodyMap.back:window.BloomBodyMap.side;
+    const transform=view==='右側'?' transform="translate(140 0) scale(-1 1)"':'';
+    const marks=all.filter(m=>m.view===view).map(m=>{
+      const x=Math.max(0,Math.min(140,Number(m.x)*1.4));
+      const y=Math.max(0,Math.min(275,Number(m.y)*2.75));
+      if(!Number.isFinite(x)||!Number.isFinite(y))return '';
+      return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" fill="${colors[m.kind]||'#084b88'}" font-size="20" font-weight="900" paint-order="stroke" stroke="white" stroke-width="2">${symbols[m.kind]||'●'}</text>`;
+    }).join('');
+    return `<div><strong>${view}</strong><svg viewBox="0 0 140 275" role="img" aria-label="${view}疼痛位置圖"><g${transform}>${figure}</g>${marks}</svg></div>`;
+  }).join('')}</div><p class="assessment-legend">● 痛　× 痠　▲ 麻　○ 腫</p>`;
+}
+function openIntakeDetail(index){
+  const i=state.intakes[index];if(!i)return;
+  closeIntakeDetail();
+  const extended=i.schemaVersion>=2;
+  const fields=(rows)=>rows.map(pair=>assessmentRow(pair[0],pair[1])).join('');
+  const section=(title,body)=>`<section class="assessment-section"><h3>${title}</h3>${body}</section>`;
+  const basics=section('一、基本資料',fields([
+    ['日期',i.visitDate],['就診類別',i.visitType],['治療師',i.therapist],
+    ['姓名',i.name],['性別',i.gender],['出生日期',i.birthday],
+    ['電話',i.phone],['職業',i.job],['聯絡電話',i.contactPhone],
+    ['身高（cm）',i.height],['體重（kg）',i.weight],['地址',i.address]
+  ]));
+  const map=extended?section('二、人體疼痛標示圖',
+    assessmentMap(i)+fields([['疼痛位置文字補充',i.painLocationText]])):'';
+  const complaint=extended?section('三、主訴',fields([
+    ['今天最困擾的位置',[...(i.parts||[]),i.partsOther].filter(Boolean)],
+    ['疼痛程度',i.painLevel!==null&&i.painLevel!==undefined?i.painLevel+' / 10':''],
+    ['症狀多久',i.duration],['疼痛性質',[...(i.painQualities||[]),i.qualityOther].filter(Boolean)],
+    ['24 小時變化',i.dailyPattern],['受傷原因／情況',[...(i.causes||[]),i.causeOther].filter(Boolean)],
+    ['既往病史',[...(i.history||[]),i.historyOther].filter(Boolean)],
+    ['目前治療',i.currentTreatment],['服用藥物',i.medications]
+  ])):section('主訴與病史（舊版）',fields([
+    ['主訴部位',i.parts],['症狀',i.symptoms],['疼痛程度',i.painLevel],
+    ['持續時間',i.duration],['何時較明顯',i.timing],['曾做處理',i.treatments],
+    ['生活型態',i.lifestyle],['特殊狀況',i.special],['預約方案',i.plan],['備註',i.extra]
+  ]));
+  const mobility=extended?section('四、全身關節活動度評估',
+    Object.entries(i.mobility||{}).map(([area,item])=>assessmentRow(area,[
+      ...(item?.selected||[]),item?.other,
+      area==='下肢'&&item?.knee?'膝：'+item.knee:'',
+      area==='下肢'&&item?.ankle?'踝：'+item.ankle:'',
+      area==='下肢'&&item?.toe?'趾：'+item.toe:''
+    ].filter(Boolean))).join('')):'';
+  const notes=extended?section('五、其他備註',fields([['補充紀錄',i.notes]])):'';
+  const treatment=extended?section('六、治療紀錄',fields([
+    ['今日治療內容',i.todayTreatment],['治療反應／患者回饋',i.response],['下次回診',i.nextVisit]
+  ])):'';
+  const overlay=document.createElement('div');overlay.className='modal-overlay';overlay.id='modal-intake-detail';
+  overlay.style.display='flex';
+  overlay.innerHTML=`<div class="modal assessment-modal" role="dialog" aria-modal="true" aria-labelledby="assessment-modal-title">
+    <div class="modal-header"><div><div class="modal-title" id="assessment-modal-title">${esc(i.name||'未知')} · 評估紀錄</div>
+    <div class="modal-subtitle">${i.submittedAt?esc(formatDate(i.submittedAt)):''}</div></div>
+    <button class="icon-btn" type="button" onclick="closeIntakeDetail()" aria-label="關閉評估紀錄">✕</button></div>
+    <div class="assessment-scroll">${basics}${map}${complaint}${mobility}${notes}${treatment}</div>
+  </div>`;
+  overlay.addEventListener('click',event=>{if(event.target===overlay)closeIntakeDetail();});
+  overlay.addEventListener('keydown',event=>{if(event.key==='Escape')closeIntakeDetail();});
+  document.body.appendChild(overlay);
+  overlay.querySelector('button').focus();
+}
+function closeIntakeDetail(){document.getElementById('modal-intake-detail')?.remove();}
 
 function reviewIntake(idx, e){
   if(e) e.stopPropagation();
@@ -424,16 +507,19 @@ function reviewIntake(idx, e){
   const globalIdx=state.intakes.indexOf(intake);
 
   // Check if customer exists
-  const existing=state.customers.find(c=>c.phone.replace(/-/g,'')===(intake.phone||'').replace(/-/g,''));
-  if(!existing && intake.name && intake.phone){
+  const existing=intake.phone?state.customers.find(c=>c.phone&&c.phone.replace(/-/g,'')===intake.phone.replace(/-/g,'')):null;
+  if(!existing && intake.name){
+    const newCustomerId=Date.now();
     state.customers=[{
-      id:Date.now(),name:intake.name,phone:intake.phone,
+      id:newCustomerId,name:intake.name,phone:intake.phone||'',
       birthday:intake.birthday||'',gender:intake.gender||'',
-      notes:(intake.parts||[]).join('，')+(intake.symptoms?'；症狀：'+(intake.symptoms||[]).join('，'):''),
+      notes:(intake.parts||[]).join('，')+(intake.symptoms?.length?'；症狀：'+intake.symptoms.join('，'):''),
       createdAt:new Date().toISOString().split('T')[0]
     },...state.customers];
+    state.intakes[globalIdx].customerId=newCustomerId;
     showToast('✓ 已自動建立客戶檔案：'+intake.name);
   } else if(existing){
+    state.intakes[globalIdx].customerId=existing.id;
     showToast('✓ 已標記為已審核（客戶已存在）');
   }
   state.intakes[globalIdx].reviewed=true;
@@ -459,7 +545,7 @@ function openTxModal(customerId, type){
   if(!c) return;
   const balance=getBalance(customerId);
   document.getElementById('tx-modal-title').textContent=type==='topup'?'為客戶儲值':'記錄課程使用';
-  document.getElementById('tx-modal-subtitle').innerHTML=`<div class="avatar ${avatarColor(c.name)}" style="width:18px;height:18px;font-size:9px;border-radius:4px;flex-shrink:0">${c.name[0]}</div>${c.name} · ${c.phone}`;
+  document.getElementById('tx-modal-subtitle').innerHTML=`<div class="avatar ${avatarColor(c.name)}" style="width:18px;height:18px;font-size:9px;border-radius:4px;flex-shrink:0">${esc(c.name[0])}</div>${esc(c.name)} · ${esc(c.phone)}`;
   const alertEl=document.getElementById('tx-balance-alert');
   if(type==='usage'){alertEl.style.display='flex';document.getElementById('tx-balance-text').innerHTML=`目前剩餘 <strong>${balance}</strong> 堂`;}
   else alertEl.style.display='none';
@@ -504,7 +590,7 @@ function openShareModal(customerId){
   const c=state.customers.find(x=>x.id===customerId);
   if(!c) return;
   const b=getBalance(customerId);
-  document.getElementById('share-modal-subtitle').innerHTML=`${c.name} · 目前剩餘 <strong>${b}</strong> 堂`;
+  document.getElementById('share-modal-subtitle').innerHTML=`${esc(c.name)} · 目前剩餘 <strong>${b}</strong> 堂`;
   document.getElementById('share-balance-hint').textContent=`最多可轉贈 ${b} 堂`;
   document.getElementById('share-amount').max=b;
   document.getElementById('share-to-phone').value='';
@@ -639,4 +725,16 @@ document.addEventListener('DOMContentLoaded',()=>{
   loadData();
   document.getElementById('today-date').textContent=new Date().toLocaleDateString('zh-TW');
   navigate('dashboard');
+});
+window.addEventListener('storage',event=>{
+  if(event.key!==SK_I)return;
+  try{
+    const fresh=JSON.parse(event.newValue||'[]');
+    if(!Array.isArray(fresh))return;
+    state.intakes=fresh;
+    updateNotifBadge();
+    if(state.currentPage==='intakes')renderIntakes();
+    if(state.currentPage==='dashboard')renderDashboard();
+    if(state.currentPage==='profile')renderProfile();
+  }catch(e){/* Ignore an incomplete or invalid storage update. */}
 });
