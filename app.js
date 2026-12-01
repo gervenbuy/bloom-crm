@@ -175,7 +175,7 @@ function renderDashboard(){
     </div>
     <div class="kpi-card">
       <div class="kpi-icon rose">${ICON.fileText}</div>
-      <div class="kpi-label">待審核病歷</div>
+      <div class="kpi-label">待審核評估</div>
       <div class="kpi-value" style="${newIntakes.length>0?'color:var(--rose)':''}">${newIntakes.length}</div>
       <div class="kpi-delta ${newIntakes.length>0?'warn':'up'}">${newIntakes.length>0?ICON.alertCircle+' 需要審核':ICON.check+' 全部已讀'}</div>
     </div>
@@ -190,7 +190,7 @@ function renderDashboard(){
   ${newIntakes.length>0?`
   <div class="panel" style="border-left:3px solid var(--rose);margin-bottom:16px">
     <div class="panel-header" style="justify-content:space-between">
-      <div style="display:flex;align-items:center;gap:8px">${ICON.fileText}<span class="panel-title">新進病歷 — 待審核</span><span class="badge badge-red">${newIntakes.length}</span></div>
+      <div style="display:flex;align-items:center;gap:8px">${ICON.fileText}<span class="panel-title">新進評估 — 待審核</span><span class="badge badge-red">${newIntakes.length}</span></div>
       <button class="btn btn-sm btn-primary" onclick="navigate('intakes')">全部查看 →</button>
     </div>
     <div class="panel-body" style="padding:8px 16px">
